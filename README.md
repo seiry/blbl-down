@@ -71,15 +71,20 @@
 ./gradlew assembleRelease -PversionName=0.1.1 -PversionCode=2
 ```
 
-## 临时更新方案
-**目前在代码中内置了国内环境可直接访问的直链,用于在测试阶段方便的覆盖更新,待后续稳定之后将会移除**,介意者请从release中下载action编译的安装包
+## 应用内更新
+
+更新日志和安装包都取自本仓库的 [GitHub Releases](https://github.com/seiry/blbl-down/releases)。
+
+包名是 `io.github.seiry.blbldown`，可以和原版 `blbl.cat3399` 同时安装，数据互不相通。
 
 ## GitHub Actions
 
-仓库包含两套手动触发的工作流：
+`android-release.yml`：
 
-- Android Debug：手动输入 `version_name`
-- Android Release：同上，额外需要签名 Secrets
+- PR：跑单元测试并打包，安装包在 Actions 的 Artifacts 里
+- 合并到 `main` 或手动触发：打包并发布 GitHub Release
+
+版本号按台北时间自动生成，格式为 `年.月.日.时`，例如 `2026.12.23.22`。同一小时内重复发布会覆盖前一个。
 
 需要在仓库 Secrets 中配置：
 
