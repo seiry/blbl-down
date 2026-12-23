@@ -6,22 +6,27 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 private const val RESOURCE_PROXY_HOST = "proxy-tf-all-ws.bilivideo.com"
 private const val MCDN_LABEL = "mcdn"
 
-// upos-sz-mirrorhw 会 302 到第三方 PCDN（*.yirujs.com），不能作为替换目标。
+// 这些B站域名会 302 到第三方 PCDN（*.yirujs.com）。
+private val PCDN_REDIRECT_HOSTS = setOf("upos-sz-mirrorhw.bilivideo.com", "upos-sz-estghw.bilivideo.com")
 private val MIRROR_HOSTS = listOf("upos-sz-mirrorcos.bilivideo.com", "upos-sz-mirrorali.bilivideo.com")
 private val REGULAR_HOST_SUFFIXES = listOf(".bilivideo.com", ".bilivideo.cn", ".bilivideo.net", ".akamaized.net")
 private val RESOURCE_PATH = Regex("^/v\\d+/resource/.*")
 
+private enum class CdnKind { REGULAR, MCDN, OTHER_PCDN }
+
 internal fun selectCdnUrls(
     urls: List<String>,
-    preferPcdn: Boolean,
+    preferMcdn: Boolean,
     blockPcdn: Boolean,
 ): List<String> {
     val issued = urls.map { it.trim() }.filter { it.isNotBlank() }.distinct()
-    val (issuedRegular, pcdn) = issued.partition(::isRegularServer)
-    val regular = (issuedRegular + mirrorUrlsOf(pcdn) + proxyUrlsOf(pcdn)).distinct()
+    val issuedByKind = issued.groupBy(::cdnKindOf)
+    val mcdn = issuedByKind[CdnKind.MCDN].orEmpty()
+    val pcdn = issued - issuedByKind[CdnKind.REGULAR].orEmpty().toSet()
+    val regular = (issuedByKind[CdnKind.REGULAR].orEmpty() + mirrorUrlsOf(pcdn) + proxyUrlsOf(pcdn)).distinct()
     return when {
         blockPcdn -> regular.ifEmpty { pcdn }
-        preferPcdn -> pcdn + regular
+        preferMcdn -> (mcdn + regular + pcdn).distinct()
         else -> regular + pcdn
     }
 }
@@ -34,9 +39,13 @@ internal fun cdnUrlDeadlineEpochSec(url: String): Long? {
 
 private fun HttpUrl.proxiedUrl(): HttpUrl? = queryParameter("url")?.toHttpUrlOrNull()
 
-private fun isRegularServer(url: String): Boolean {
-    val host = url.toHttpUrlOrNull()?.host ?: return false
-    return REGULAR_HOST_SUFFIXES.any(host::endsWith) && MCDN_LABEL !in host.split('.')
+private fun cdnKindOf(url: String): CdnKind {
+    val host = url.toHttpUrlOrNull()?.host ?: return CdnKind.OTHER_PCDN
+    return when {
+        REGULAR_HOST_SUFFIXES.none(host::endsWith) || host in PCDN_REDIRECT_HOSTS -> CdnKind.OTHER_PCDN
+        MCDN_LABEL in host.split('.') -> CdnKind.MCDN
+        else -> CdnKind.REGULAR
+    }
 }
 
 private fun mirrorUrlsOf(pcdnUrls: List<String>): List<String> {

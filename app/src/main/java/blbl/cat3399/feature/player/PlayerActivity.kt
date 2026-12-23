@@ -2728,7 +2728,7 @@ class PlayerActivity : BaseActivity() {
     private fun orderedCdnUrls(urls: List<String>): List<String> =
         selectCdnUrls(
             urls = urls,
-            preferPcdn = BiliClient.prefs.playerCdnPreference == AppPrefs.PLAYER_CDN_MCDN,
+            preferMcdn = BiliClient.prefs.playerCdnPreference == AppPrefs.PLAYER_CDN_MCDN,
             blockPcdn = BiliClient.prefs.playerPcdnBlocked,
         )
 

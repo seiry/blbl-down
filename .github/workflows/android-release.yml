@@ -24,8 +24,17 @@ jobs:
           java-version: "17"
           cache: gradle
       - name: Compute version (Asia/Taipei)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          TZ=Asia/Taipei date '+VERSION_NAME=%Y.%-m.%-d.%-H%nVERSION_CODE=%Y%m%d%H' >> "$GITHUB_ENV"
+          read -r hour code <<< "$(TZ=Asia/Taipei date '+%Y.%-m.%-d.%-H %Y%m%d%H')"
+          name="$hour"
+          n=0
+          while gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$name" >/dev/null 2>&1; do
+            n=$((n + 1))
+            name="$hour.$n"
+          done
+          printf 'VERSION_NAME=%s\nVERSION_CODE=%s\n' "$name" "$code" >> "$GITHUB_ENV"
       - name: Decode keystore
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -52,9 +61,6 @@ jobs:
         run: |
           set -euo pipefail
           TAG="v$VERSION_NAME"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release delete "$TAG" --yes --cleanup-tag
-          fi
           gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
             -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" --jq .body > notes.md
           {

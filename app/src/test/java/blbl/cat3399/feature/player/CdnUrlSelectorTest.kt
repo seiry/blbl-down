@@ -13,8 +13,8 @@ class CdnUrlSelectorTest {
     private val edgeResource = "https://xy1x2x3x4xy.edge.mountaintoys.cn:8082/v1/resource/1-1-100050.m4s?$query"
     private val mcdn = "https://xy222x219x139x125xy.mcdn.bilivideo.cn:8082/v1/resource/1-1-100050.m4s?$query"
 
-    private fun select(vararg urls: String, preferPcdn: Boolean = false, blockPcdn: Boolean = false) =
-        selectCdnUrls(urls.toList(), preferPcdn = preferPcdn, blockPcdn = blockPcdn)
+    private fun select(vararg urls: String, preferMcdn: Boolean = false, blockPcdn: Boolean = false) =
+        selectCdnUrls(urls.toList(), preferMcdn = preferMcdn, blockPcdn = blockPcdn)
 
     private fun hosts(urls: List<String>) = urls.map { it.toHttpUrl().host }
 
@@ -74,15 +74,29 @@ class CdnUrlSelectorTest {
     }
 
     @Test
-    fun preferring_pcdn_should_put_it_first_but_keep_regular_fallback() {
-        val selected = select(regular, mcdn, preferPcdn = true)
+    fun preferring_mcdn_should_put_it_first_but_keep_regular_fallback() {
+        val selected = select(regular, mcdn, preferMcdn = true)
         assertEquals(mcdn, selected.first())
         assertTrue(regular in selected)
     }
 
     @Test
+    fun preferring_mcdn_should_not_promote_other_pcdn_above_regular() {
+        val selected = select(regular, edge, preferMcdn = true)
+        assertEquals(regular, selected.first())
+        assertEquals(edge, selected.last())
+    }
+
+    @Test
+    fun issued_server_that_redirects_to_pcdn_should_be_replaced() {
+        val redirecting = "https://upos-sz-mirrorhw.bilivideo.com/upgcxcode/85/01/1/1-1-100050.m4s?$query"
+        assertEquals("upos-sz-mirrorcos.bilivideo.com", hosts(select(redirecting)).first())
+        assertFalse(redirecting in select(redirecting, blockPcdn = true))
+    }
+
+    @Test
     fun blocking_pcdn_should_override_preference_and_remove_every_pcdn_url() {
-        val selected = select(mcdn, edge, edgeResource, preferPcdn = true, blockPcdn = true)
+        val selected = select(mcdn, edge, edgeResource, preferMcdn = true, blockPcdn = true)
         assertTrue(selected.isNotEmpty())
         assertTrue(hosts(selected).all { it.endsWith(".bilivideo.com") && !it.contains("mcdn") })
     }
