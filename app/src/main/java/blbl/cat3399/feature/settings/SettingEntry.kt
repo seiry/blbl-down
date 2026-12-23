@@ -46,6 +46,7 @@ enum class SettingId(
     PlayerPreferredQnPortrait("player_preferred_qn_portrait"),
     PlayerPreferredAudioId("player_preferred_audio_id"),
     PlayerCdnPreference("player_cdn_preference"),
+    PlayerPcdnBlocked("player_pcdn_blocked"),
     LiveHighBitrateEnabled("live_high_bitrate_enabled"),
     PlayerSpeed("player_speed"),
     PlayerShortSeekStepSeconds("player_short_seek_step_seconds"),

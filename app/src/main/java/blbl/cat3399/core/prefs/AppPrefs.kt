@@ -410,6 +410,10 @@ class AppPrefs(context: Context) {
         get() = prefs.getString(KEY_PLAYER_CDN_PREFERENCE, PLAYER_CDN_BILIVIDEO) ?: PLAYER_CDN_BILIVIDEO
         set(value) = prefs.edit().putString(KEY_PLAYER_CDN_PREFERENCE, value).apply()
 
+    var playerPcdnBlocked: Boolean
+        get() = prefs.getBoolean(KEY_PLAYER_PCDN_BLOCKED, false)
+        set(value) = prefs.edit().putBoolean(KEY_PLAYER_PCDN_BLOCKED, value).apply()
+
     /**
      * When enabled, try to rewrite live m3u8 urls to remove Bilibili's transcoding suffix
      * (e.g. `_2500`, `_bluray`) in order to fetch the origin stream and get higher bitrate.
@@ -1087,6 +1091,7 @@ class AppPrefs(context: Context) {
         private const val KEY_PLAYER_STYLE = "player_style"
         private const val KEY_PLAYER_AUDIO_ID = "player_audio_id"
         private const val KEY_PLAYER_CDN_PREFERENCE = "player_cdn_preference"
+        private const val KEY_PLAYER_PCDN_BLOCKED = "player_pcdn_blocked"
         private const val KEY_LIVE_HIGH_BITRATE_ENABLED = "live_high_bitrate_enabled"
         private const val KEY_SUBTITLE_LANG = "subtitle_lang"
         private const val KEY_SUBTITLE_ENABLED_DEFAULT = "subtitle_enabled_default"

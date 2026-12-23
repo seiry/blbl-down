@@ -1443,6 +1443,12 @@ class SettingsInteractionHandler(
 
             SettingId.PlayerCustomShortcuts -> showPlayerCustomShortcutsDialog(sectionIndex = state.currentSectionIndex, focusId = entry.id)
 
+            SettingId.PlayerPcdnBlocked -> {
+                prefs.playerPcdnBlocked = !prefs.playerPcdnBlocked
+                AppToast.show(activity, "禁止使用MCDN/PCDN：${if (prefs.playerPcdnBlocked) "开" else "关"}")
+                renderer.refreshSection(entry.id)
+            }
+
             SettingId.LiveHighBitrateEnabled -> {
                 prefs.liveHighBitrateEnabled = !prefs.liveHighBitrateEnabled
                 AppToast.show(activity, "提高直播码率：${if (prefs.liveHighBitrateEnabled) "开" else "关"}")

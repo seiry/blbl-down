@@ -409,6 +409,12 @@ class SettingsRenderer(
                     ),
                     SettingEntry(SettingId.PlayerCdnPreference, "CDN线路", SettingsText.cdnText(prefs.playerCdnPreference), null),
                     SettingEntry(
+                        SettingId.PlayerPcdnBlocked,
+                        "禁止使用MCDN/PCDN",
+                        if (prefs.playerPcdnBlocked) "开" else "关",
+                        "只从B站正规服务器取流，开启后“CDN线路”不生效",
+                    ),
+                    SettingEntry(
                         SettingId.LiveHighBitrateEnabled,
                         "提高直播码率",
                         if (prefs.liveHighBitrateEnabled) "开" else "关",

@@ -2683,19 +2683,10 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun pickEarliestDeadlineEpochSec(playable: Playable): Long? {
-        fun parseDeadlineEpochSec(url: String): Long? {
-            val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return null
-            val raw =
-                uri.getQueryParameter("deadline")
-                    ?: uri.getQueryParameter("expires")
-                    ?: return null
-            return raw.toLongOrNull()
-        }
-
         fun earliestDeadlineEpochSec(urls: List<String>): Long? {
             var best: Long? = null
             for (u in urls) {
-                val sec = parseDeadlineEpochSec(u.trim()) ?: continue
+                val sec = cdnUrlDeadlineEpochSec(u) ?: continue
                 if (sec <= 0L) continue
                 best = if (best == null) sec else minOf(best, sec)
             }
@@ -2734,33 +2725,12 @@ class PlayerActivity : BaseActivity() {
 
     private fun effectiveTargetAudioIdForLog(): Int = session.targetAudioId.takeIf { it > 0 } ?: session.preferAudioId
 
-    private fun selectCdnUrls(urls: List<String>, preference: String): List<String> {
-        val candidates = urls.map { it.trim() }.filter { it.isNotBlank() }.distinct()
-        if (candidates.isEmpty()) return emptyList()
-
-        fun hostOf(url: String): String =
-            runCatching { Uri.parse(url).host.orEmpty() }.getOrDefault("").lowercase(Locale.US)
-
-        fun isMcdn(url: String): Boolean {
-            val host = hostOf(url)
-            return host.contains("mcdn") && host.contains("bilivideo")
-        }
-
-        fun isBilivideo(url: String): Boolean {
-            val host = hostOf(url)
-            return host.contains("bilivideo") && !isMcdn(url)
-        }
-
-        val preferred =
-            when (preference) {
-                AppPrefs.PLAYER_CDN_MCDN -> candidates.filter(::isMcdn)
-                AppPrefs.PLAYER_CDN_BILIVIDEO -> candidates.filter(::isBilivideo)
-                else -> emptyList()
-            }
-        if (preferred.isEmpty()) return candidates
-        val rest = candidates.filterNot { preferred.contains(it) }
-        return preferred + rest
-    }
+    private fun orderedCdnUrls(urls: List<String>): List<String> =
+        selectCdnUrls(
+            urls = urls,
+            preferPcdn = BiliClient.prefs.playerCdnPreference == AppPrefs.PLAYER_CDN_MCDN,
+            blockPcdn = BiliClient.prefs.playerPcdnBlocked,
+        )
 
     private fun dashTrackInfoOf(info: VideoTrackInfo): DashTrackInfo =
         DashTrackInfo(
@@ -2793,7 +2763,7 @@ class PlayerActivity : BaseActivity() {
 
     private fun firstProgressiveCandidate(stream: VideoPlayStream): ProgressivePlayableCandidate? {
         for (progressive in stream.progressive) {
-            val candidates = selectCdnUrls(progressive.urls, preference = BiliClient.prefs.playerCdnPreference)
+            val candidates = orderedCdnUrls(progressive.urls)
             if (candidates.isNotEmpty()) {
                 return ProgressivePlayableCandidate(
                     urlCandidates = candidates,
@@ -2861,7 +2831,7 @@ class PlayerActivity : BaseActivity() {
             if (picked == null) {
                 AppLog.w("Player", "no DASH video track picked; fallback to durl if possible")
             } else {
-                val videoUrlCandidates = selectCdnUrls(picked.urls, preference = BiliClient.prefs.playerCdnPreference)
+                val videoUrlCandidates = orderedCdnUrls(picked.urls)
                 val videoUrl = videoUrlCandidates.firstOrNull().orEmpty()
                 val pickedQnFinal = picked.qn
                 val pickedCodecid = picked.codecid
@@ -2925,7 +2895,7 @@ class PlayerActivity : BaseActivity() {
                 if (audioPicked == null) {
                     AppLog.w("Player", "no DASH audio track picked; fallback to durl if possible (or video-only if durl missing)")
                 } else {
-                    val audioUrlCandidates = selectCdnUrls(audioPicked.track.urls, preference = BiliClient.prefs.playerCdnPreference)
+                    val audioUrlCandidates = orderedCdnUrls(audioPicked.track.urls)
                     val audioUrl = audioUrlCandidates.firstOrNull().orEmpty()
                     val videoTrackInfo = dashTrackInfoOf(picked.info)
                     val audioTrackInfo = dashTrackInfoOf(audioPicked.track.info)
