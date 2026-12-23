@@ -17,7 +17,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.seiry.blbldown"
+        applicationId = "blbl.cat3399"
         minSdk = 21
         targetSdk = 36
         versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1

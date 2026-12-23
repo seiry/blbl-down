@@ -75,7 +75,7 @@
 
 更新日志和安装包都取自本仓库的 [GitHub Releases](https://github.com/seiry/blbl-down/releases)。
 
-包名是 `io.github.seiry.blbldown`，可以和原版 `blbl.cat3399` 同时安装，数据互不相通。
+包名与原版相同（`blbl.cat3399`），但签名不同。从原版换过来时需要先卸载原版；关闭了系统签名校验的设备可以直接覆盖安装。
 
 ## GitHub Actions
 
